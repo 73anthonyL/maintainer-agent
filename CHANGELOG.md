@@ -10,7 +10,7 @@ middle digit.
 
 ## [Unreleased]
 
-## [0.14.5] - 2026-12-23
+## [0.14.5] - 2026-12-27
 
 ### Added
 
@@ -35,6 +35,10 @@ middle digit.
 
 ### Fixed
 
+- **A bad line no longer ends the `maintainer-mcp` session (#443).** Text that is not JSON, a batch, bytes that are
+  not UTF-8 and a `uri` that is not a string each get an error reply, and the next request is answered.
+- **A failed run alerts only its own profile (#202).** The run unit passed `%n` to the alert unit, so every failure
+  was logged for all profiles and the popup named a unit that does not exist. It passes `%i` now.
 - **`install --rollback` refuses when an installed program or its saved original cannot be read (#283).** It names the
   file and leaves it and `RUST_STAMP` as they are.
 - **A `uv.lock` fork whose two entries of one package both move goes to a person (#401).** The classifier kept one
