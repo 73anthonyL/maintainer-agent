@@ -35,6 +35,8 @@ middle digit.
 
 ### Fixed
 
+- **`settle --dry-run` and `settle --help` no longer assign anyone (#124).** The verb ignored its arguments, so both
+  ran the real assignment with `POST=on`. `--dry-run` names the assignments and any other argument is refused.
 - **A bad line no longer ends the `maintainer-mcp` session (#443).** Text that is not JSON, a batch, bytes that are
   not UTF-8 and a `uri` that is not a string each get an error reply, and the next request is answered.
 - **A failed run alerts only its own profile (#202).** The run unit passed `%n` to the alert unit, so every failure
