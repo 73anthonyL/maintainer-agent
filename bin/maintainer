@@ -3088,12 +3088,22 @@ def _finding_fp(title: str, explicit: str) -> str:
     two issues with the same title collide even when nobody thought about dedup.
     That is the exact shape of the tracker's #342 and #343: identical titles,
     filed nine minutes apart, one still open.
+
+    The title keeps its letters, combining marks and numbers in any script, so
+    two titles outside ASCII do not both reduce to nothing. The regex word class
+    would drop the marks that tell some words apart. An ASCII title hashes as it
+    always has.
     """
     import hashlib
+    import unicodedata
     base = explicit.strip()
     if not base:
-        base = re.sub(r"[^a-z0-9 ]", "", title.lower())
+        folded = unicodedata.normalize("NFC", title).casefold()
+        base = "".join(c for c in folded if c == " " or unicodedata.category(c)[0] in "LMN")
         base = re.sub(r"\s+", " ", base).strip()
+    if not base:
+        raise SystemExit("maintainer file-issue: the title has no letter or number to fingerprint;\n"
+                         "            pass --fingerprint to name the finding")
     return hashlib.sha1(base.encode()).hexdigest()[:16]
 
 

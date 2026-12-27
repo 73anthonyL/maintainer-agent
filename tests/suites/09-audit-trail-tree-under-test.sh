@@ -345,6 +345,40 @@ grep -q 'already filed as #8 (closed)' <<<"$out" \
     && ok "an explicit fingerprint dedups across different titles, and reports the closed one" \
     || bad "the explicit-fingerprint dedup did not fire: $(printf '%s' "$out"|tr '\n' ' '|cut -c1-90)"
 
+# Titles with no ASCII letter all normalised to the empty string, so every finding after the first
+# read as already filed (#186). The last two pairs differ only in combining marks, which `\w` drops.
+fpof() { MAINTAINER_POST=off firun --title "$1" --body b | sed -n 's/.*\[\([0-9a-f]\{16\}\)\]$/\1/p'; }
+first="$(fpof '日本語のバグ')"
+make_stub gh "case \"\$*\" in
+  *'issue list'*) printf '[{\"number\":11,\"state\":\"OPEN\",\"title\":\"first\",\"body\":\"<!-- maintainer-finding: $first -->\"}]';;
+  *'api user'*) echo testuser;;
+  *'issue create'*) echo 'https://github.com/o/r/issues/102';;
+esac"
+out=$(MAINTAINER_POST=on firun --title '別の問題' --body 'b')
+grep -q 'issues/102' <<<"$out" \
+    && ok "a second finding with a title in another script is filed" \
+    || bad "a distinct non-Latin finding read as already filed: $(printf '%s' "$out"|tr '\n' ' '|cut -c1-90)"
+out=$(MAINTAINER_POST=on firun --title '  日本語のバグ!  ' --body 'b')
+grep -q 'already filed as #11' <<<"$out" \
+    && ok "and the first one, with other punctuation and spacing, is still recognised" \
+    || bad "the same non-Latin title was filed twice: $(printf '%s' "$out"|tr '\n' ' '|cut -c1-90)"
+[ "$(fpof 'ОШИБКА ПРИ СТАРТЕ')" = "$(fpof 'ошибка при старте')" ] \
+    && [ "$(fpof 'की बग')" != "$(fpof 'का बग')" ] && [ "$(fpof 'ผิด')" != "$(fpof 'ผด')" ] \
+    && ok "a title is compared without case and with its vowel marks" \
+    || bad "case split one title in two, or a vowel mark did not tell two titles apart"
+# An ASCII title keeps the fingerprint it had, or every filed issue would be filed once more.
+[ "$(fpof 'MIN_HOURS  is ignored: `gc` --dry-run!')" = "$(python3 -c "import hashlib; print(hashlib.sha1(b'minhours is ignored gc dryrun').hexdigest()[:16])")" ] \
+    && ok "an ASCII title keeps its old fingerprint" || bad "the fingerprint of an ASCII title changed"
+: > "$fi/calls"
+make_stub gh "printf '%s\n' \"\$*\" >> '$fi/calls'; echo '[]'"
+out=$(MAINTAINER_POST=on firun --title '!!! ???' --body 'b'); rc=$?
+[ "$rc" != 0 ] && grep -q -- '--fingerprint' <<<"$out" && [ ! -s "$fi/calls" ] \
+    && ok "a title with no letter or number is refused, and gh is never asked" \
+    || bad "an all-punctuation title was not refused (rc=$rc): $(printf '%s' "$out"|tr '\n' ' '|cut -c1-90)"
+out=$(MAINTAINER_POST=off firun --title '!!! ???' --fingerprint odd-title --body 'b')
+grep -q 'would file' <<<"$out" \
+    && ok "and --fingerprint files it" || bad "--fingerprint did not get past an all-punctuation title"
+
 # A missing body is refused rather than filing a titled-but-empty issue.
 out=$(MAINTAINER_POST=on firun --title 'x'); rc=$?
 [ "$rc" != 0 ] && grep -qi 'body' <<<"$out" \
