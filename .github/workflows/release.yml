@@ -8,7 +8,7 @@ name: release
 #   Run workflow: tag              the gates run on an existing tag and its release is published again
 #
 # A tag pushed with this workflow's own token starts no workflow, so the second way does the whole
-# release in one run. The checks are in scripts/release.py, which the plan and publish jobs take from
+# release in one run. The checks are in .github/scripts/release.py, which the plan and publish jobs take from
 # this workflow's own commit, so a commit older than the script can still be released.
 on:
   push:
@@ -50,7 +50,7 @@ jobs:
           VERSION: ${{ inputs.version }}
           SHA: ${{ inputs.sha }}
           TAG: ${{ inputs.tag }}
-        run: python3 scripts/release.py plan >> "$GITHUB_OUTPUT"
+        run: python3 .github/scripts/release.py plan >> "$GITHUB_OUTPUT"
 
   gates:
     name: the gates, on the commit
@@ -96,17 +96,17 @@ jobs:
         env:
           TAG: ${{ needs.plan.outputs.tag }}
           COMMIT: ${{ needs.plan.outputs.commit }}
-        run: python3 scripts/release.py notes "$TAG" "$COMMIT" > "$RUNNER_TEMP/notes.md"
+        run: python3 .github/scripts/release.py notes "$TAG" "$COMMIT" > "$RUNNER_TEMP/notes.md"
 
       - name: Create the annotated tag
         if: needs.plan.outputs.mode == 'new'
         env:
           TAG: ${{ needs.plan.outputs.tag }}
           COMMIT: ${{ needs.plan.outputs.commit }}
-        run: python3 scripts/release.py tag "$TAG" "$COMMIT"
+        run: python3 .github/scripts/release.py tag "$TAG" "$COMMIT"
 
       - name: Create the release, or replace the notes of the one that exists
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.plan.outputs.tag }}
-        run: python3 scripts/release.py publish "$TAG" "$RUNNER_TEMP/notes.md"
+        run: python3 .github/scripts/release.py publish "$TAG" "$RUNNER_TEMP/notes.md"

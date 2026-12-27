@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The release workflow and scripts/release.py, which holds its decisions.
+"""The release workflow and .github/scripts/release.py, which holds its decisions.
 
 A tag is the one thing here that cannot be taken back once people have it, so the cases are the refusals:
 a commit that is not on main, a version the tree does not carry, a tag that names something else. The tag
@@ -18,7 +18,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(os.environ.get("MX_TREE") or Path(__file__).resolve().parent.parent)
-SCRIPT = ROOT / "scripts" / "release.py"
+SCRIPT = ROOT / ".github" / "scripts" / "release.py"
 WORKFLOW = ROOT / ".github" / "workflows" / "release.yml"
 
 GH_STUB = """#!/usr/bin/env python3
